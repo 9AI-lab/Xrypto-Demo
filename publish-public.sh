@@ -6,7 +6,9 @@
 # Copies only files committed in the private repo (git archive), so local,
 # gitignored files such as deploy-outputs.env and site/_redirects never leave
 # your machine. The public repo keeps its own short history; it is not a
-# mirror of the private one. Runs on the bash 3.2 that ships with macOS.
+# mirror of the private one. Files that live only in the public repo under
+# .github/ (workflows added on GitHub) are kept. Runs on the bash 3.2 that
+# ships with macOS.
 set -euo pipefail
 
 PUBLIC_REPO="${PUBLIC_REPO:-https://github.com/9AI-lab/Xrypto-Demo.git}"
@@ -30,7 +32,8 @@ mkdir -p "$TMP/src"
 git archive HEAD demo | tar -x -C "$TMP/src"
 
 cd "$TMP/pub"
-git ls-files -z | xargs -0 rm -f            # start from empty, keep .git
+# Start from empty, but keep .git and anything under .github/ (added on GitHub, not in demo/).
+git ls-files | while IFS= read -r f; do case "$f" in .github/*) ;; *) rm -f "$f" ;; esac; done
 cp -R "$TMP/src/demo/." .
 git add -A
 if git diff --cached --quiet; then

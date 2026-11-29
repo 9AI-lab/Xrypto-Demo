@@ -1,6 +1,7 @@
-"""Preset tasks the public demo can run. Visitors pick one; they cannot write their own spec.
+"""Preset tasks the public demo can run with one click.
 
-Fixed tasks keep public runs safe and predictable in cost.
+Visitors can also post their own function-to-spec task (POST /v1/demo/custom in
+server.py), validated and capped the same way as these presets.
 """
 
 PRESETS = {

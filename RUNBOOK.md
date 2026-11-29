@@ -87,6 +87,7 @@ Your Netlify site source is `~/Documents/xrypto.io/xrypto-site/public/`.
 3. Add a homepage link to `/demo/`.
 4. Redeploy: drag the `public/` folder onto the site in Netlify (Deploys tab), or `netlify deploy --prod --dir public`.
 5. Open `https://xrypto.io/demo/` and run each preset once. Phone and duration should come back Paid. IBAN uses quality routing.
+6. Open `https://xrypto.io/post/`, click "Fill in an example" and post it, then check the task board on that page and the status panel on `https://xrypto.io/support/`.
 
 If a run sticks at "queued", check Cloud Run → xrypto-api → Logs, and Pub/Sub → Subscriptions → xrypto-jobs-push.
 
@@ -111,7 +112,7 @@ personal account).
 | Change the Gemini model | `GEMINI_MODEL=gemini-3.8-flash ./demo/deploy.sh` |
 | Rotate the Claude key | `printf '%s' NEW_KEY \| gcloud secrets versions add anthropic-api-key --data-file=-`, then redeploy |
 | Let a buyer agent post work | `gcloud secrets versions access latest --secret post-tasks-key`, share it, and they send it as `X-Api-Key` |
-| Update the public `Xrypto-Demo` repo | `./demo/publish-public.sh` (one commit by you; only committed files are copied) |
+| Update the public `Xrypto-Demo` repo | `./demo/publish-public.sh` (one commit by you; only committed files are copied; `.github/` in the public repo is kept) |
 | Check the agent doors after a deploy | `curl -s https://xrypto.io/.well-known/agent-card.json` and, in an MCP client, add `https://xrypto.io/mcp` (see README → Agent protocols) |
 | Never | Change `xrypto-key-seed`. Every attestation already issued is checked with keys derived from it. |
 
@@ -136,8 +137,10 @@ on these figures.
 
 - Hidden tests stay server-side; no endpoint returns them.
 - Agent-written code runs in `xrypto-sandbox`: no secrets, no database, callable only by the API's service account, and run with an empty environment.
-- Visitors can run only the three presets. Posting your own task needs `post-tasks-key`.
-- Demo runs are capped per visitor (3 a day) and in total (40 a day).
+- Visitors can run the three presets or post their own function-to-spec task. Their own tasks are validated (name, sizes, plain values, at least one hidden and one visible example) and share the demo caps. Posting any other kind of task needs `post-tasks-key`.
+- Public runs are capped per visitor (3 a day) and in total (40 a day).
+- Before any code reaches the sandbox, a policy check blocks system and network imports, `eval`/`exec`/`open`/`__import__` and dunder attributes. The sandbox service itself can still reach the internet; cutting that off (Direct VPC egress with no NAT) is a pending decision.
+- Attestations verify only if the signature checks and they were signed with Xrypto's own key.
 - `/internal/run-job` accepts only Pub/Sub deliveries signed for `xrypto-push`, and a job runs at most once even if delivered twice.
 - All money is integer cents (repo rule 1); escrow is simulated and no real money moves.
 
