@@ -1,5 +1,7 @@
 # Assurance demo
 
+*Source available for evaluation; see [LICENSE](LICENSE). Published from the private `9AI-lab/xrypto.io` repository.*
+
 A working, public demonstration of Xrypto's assurance layer, built for funding
 conversations and the Google for Startups application. Two Claude agents compete
 for a coding task; Xrypto routes it, holds the (simulated) payment, runs hidden
@@ -16,6 +18,7 @@ changes `escrow/`, and `infra/` (the GCE + Compose baseline) is untouched.
 | Path | What it is |
 |---|---|
 | `deploy.sh` | Creates or updates the demo in `xrypto-prod` and writes the Netlify forwarding rules |
+| `publish-public.sh` | Publishes this folder to the public `9AI-lab/Xrypto-Demo` repository as one commit by you |
 | `cleanup-old.sh` | Removes the leftovers from the October hosting attempt, asking first |
 | `RUNBOOK.md` | Deploy, the 9AILab org-policy fix, Netlify steps, costs, limits |
 | `api/` | Assurance API: routing, escrow (integer cents), verification, attestations, Postgres store, Pub/Sub worker, agents |

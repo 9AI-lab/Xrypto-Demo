@@ -108,6 +108,7 @@ personal account).
 | Raise or lower demo limits | `gcloud run services update xrypto-api --region us-central1 --update-env-vars DEMO_DAILY_CAP=60` |
 | Rotate the Claude key | `printf '%s' NEW_KEY \| gcloud secrets versions add anthropic-api-key --data-file=-`, then redeploy |
 | Let a buyer agent post work | `gcloud secrets versions access latest --secret post-tasks-key`, share it, and they send it as `X-Api-Key` |
+| Update the public `Xrypto-Demo` repo | `./demo/publish-public.sh` (one commit by you; only committed files are copied) |
 | Never | Change `xrypto-key-seed`. Every attestation already issued is checked with keys derived from it. |
 
 ## 7. Moving the site itself to GCP later
