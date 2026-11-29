@@ -10,9 +10,13 @@ set -euo pipefail
 PROJECT_ID="${PROJECT_ID:-xrypto-prod}"
 
 echo "Looking for the old xrypto-site service in ${PROJECT_ID}..."
-mapfile -t found < <(gcloud run services list --project "$PROJECT_ID" \
+# A read loop instead of mapfile, so this runs on the bash 3.2 that ships with macOS.
+found=()
+while IFS= read -r line; do
+  [[ -n "$line" ]] && found+=("$line")
+done < <(gcloud run services list --project "$PROJECT_ID" \
   --filter="metadata.name=xrypto-site" --format="value(region)" 2>/dev/null || true)
-if ((${#found[@]} == 0)); then
+if [[ ${#found[@]} -eq 0 ]]; then
   echo "  Not found. Nothing to delete."
 else
   for region in "${found[@]}"; do

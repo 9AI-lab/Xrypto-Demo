@@ -13,7 +13,7 @@ Public
   POST /v1/demo/run                 run one preset (capped per visitor and per day)
 Internal
   POST /internal/run-job            Pub/Sub push endpoint that executes a job
-  GET  /healthz
+  GET  /health                     liveness check (Cloud Run reserves /healthz)
 
 Settings (environment)
   DATABASE_URL        Postgres; unset = in memory
@@ -121,8 +121,8 @@ def submit(task: Task, scenario: str) -> dict:
 
 
 # ---------------------------------------------------------------- public API
-@app.get("/healthz")
-def healthz():
+@app.get("/health")
+def health():
     return {"ok": True}
 
 

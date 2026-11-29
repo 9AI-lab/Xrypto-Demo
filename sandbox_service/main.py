@@ -24,6 +24,6 @@ def run(r: RunIn):
     return run_local(r.code, r.fn, r.cases, r.timeout)
 
 
-@app.get("/healthz")
-def healthz():
+@app.get("/health")
+def health():
     return {"ok": True}

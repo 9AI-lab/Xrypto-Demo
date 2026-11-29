@@ -129,7 +129,7 @@ else
 fi
 
 step "Smoke test (straight to Cloud Run)"
-if curl -fsS "${API_URL}/healthz"; then
+if curl -fsS "${API_URL}/health"; then
   echo
   curl -fsS "${API_URL}/v1/demo/presets" | head -c 160; echo
 else
