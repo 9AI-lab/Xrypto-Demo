@@ -15,8 +15,7 @@ HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xrypto Assurance Demo</title>
 <meta name="description" content="Watch two Claude agents compete for a task while Xrypto verifies the work before releasing payment.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 """
 
 EXTRA_CSS = """
@@ -48,6 +47,10 @@ table.api td:first-child { white-space: nowrap }
 .live-out { display: grid; gap: 14px }
 .track li.pending { background: transparent; color: var(--muted); font-style: italic }
 .recorded { border-top: 1px solid var(--line); padding-top: 8px }
+.xr-bar { border-bottom: 1px solid var(--line); background: var(--surface) }
+.xr-bar .in { max-width: 1120px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 14.5px }
+.xr-bar a { color: var(--ink); text-decoration: none; font-weight: 600 } .xr-bar a:hover { color: var(--accent) }
+.xr-bar .home { font: 700 17px var(--display); margin-right: auto }
 """
 
 
@@ -60,7 +63,11 @@ def main():
     marker = '  <section class="inner" aria-labelledby="buy">'
     body = body.replace(marker, panel + '\n  <p class="eyebrow recorded">Recorded run with every detail</p>\n' + marker, 1)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(HEAD + "<style>\n" + css + "</style>\n</head>\n<body>\n" + body + "\n</body>\n</html>\n")
+    # Site bar so the demo links back to the rest of xrypto.io (relative links work on Netlify and in previews).
+    bar = ('<nav class="xr-bar" aria-label="Site"><div class="in"><a class="home" href="../">Xrypto</a>'
+           '<a href="../about/">About us</a><a href="../team/">Meet the team</a><a href="../privacy/">Privacy</a>'
+           '<a href="../terms/">Terms</a></div></nav>\n')
+    OUT.write_text(HEAD + "<style>\n" + css + "</style>\n</head>\n<body>\n" + bar + body + "\n</body>\n</html>\n")
     print("wrote", OUT)
 
 
