@@ -1,0 +1,103 @@
+/* Layout: a run ledger. The buyer agent first, then the sellers, results, findings, and each job as a case: claim on the left, proof on the right. */
+:root {
+  --bg: #f5f7f8; --surface: #ffffff; --ink: #14202a; --muted: #5a6b78; --line: #dbe2e7;
+  --accent: #0f6e78; --accent-soft: #e2f1f2;
+  --pass: #1d7a46; --pass-soft: #e3f3e9; --fail: #b4322c; --fail-soft: #fbe7e5;
+  --hold: #9a6400; --hold-soft: #fbf0d9; --none: #6b7784; --none-soft: #eceff2;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e151b; --surface: #15202a; --ink: #e4ebf0; --muted: #93a4b1; --line: #26343f;
+  --accent: #5cc3cc; --accent-soft: #173238;
+  --pass: #5fd08f; --pass-soft: #163826; --fail: #f2847c; --fail-soft: #3d1c1a;
+  --hold: #f0bd5a; --hold-soft: #3a2c10; --none: #9aa6b2; --none-soft: #222d36; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e151b; --surface: #15202a; --ink: #e4ebf0; --muted: #93a4b1; --line: #26343f;
+  --accent: #5cc3cc; --accent-soft: #173238;
+  --pass: #5fd08f; --pass-soft: #163826; --fail: #f2847c; --fail-soft: #3d1c1a;
+  --hold: #f0bd5a; --hold-soft: #3a2c10; --none: #9aa6b2; --none-soft: #222d36; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+.wrap > *, .inner > * { min-width: 0 }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em }
+h1 { font-size: clamp(28px, 4.2vw, 40px); line-height: 1.12 }
+h2 { font-size: 22px } h3 { font-size: 15px }
+p { margin: 0 }
+.eyebrow { font: 600 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--accent) }
+.lede { color: var(--muted); max-width: 66ch; font-size: 16px }
+.mono { font-family: var(--mono); font-size: 12.5px }
+header.top { display: grid; gap: 14px }
+
+/* the loop */
+.loop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 500 13px var(--body); color: var(--muted) }
+.loop span.st { background: var(--surface); border: 1px solid var(--line); padding: 4px 10px; border-radius: 999px; color: var(--ink) }
+
+/* agents */
+.agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px }
+.agent { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 8px; min-width: 0 }
+.agent .id { font: 700 20px var(--display); color: var(--accent) }
+.agent dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 13px }
+.agent dt { color: var(--muted) } .agent dd { margin: 0; overflow-wrap: anywhere }
+
+/* summary table */
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font: 600 12px var(--body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted) }
+tr:last-child td { border-bottom: 0 }
+td a { color: var(--accent); text-decoration: none; font-weight: 600 } td a:hover { text-decoration: underline }
+
+.pill { display: inline-block; font: 600 12px/1 var(--body); padding: 5px 9px; border-radius: 999px; white-space: nowrap }
+.pill.released, .pill.PASS { background: var(--pass-soft); color: var(--pass) }
+.pill.refunded, .pill.FAIL { background: var(--fail-soft); color: var(--fail) }
+.pill.disputed { background: var(--hold-soft); color: var(--hold) }
+.pill.declined { background: var(--none-soft); color: var(--none) }
+
+/* job case */
+.job { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; scroll-margin-top: 16px }
+.job > .head { padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; border-bottom: 1px solid var(--line) }
+.job > .head .sid { font: 700 13px var(--mono); color: var(--muted) }
+.job > .head h3 { font-size: 17px; flex: 1 1 280px; min-width: 0 }
+.job .body { padding: 18px 20px 20px; display: grid; gap: 18px }
+.track { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0 }
+.track li { font: 500 12px var(--body); padding: 6px 10px; background: var(--bg); border-radius: 6px; color: var(--ink); display: grid; gap: 2px; min-width: 0 }
+.track li .ms { font: 11px var(--mono); color: var(--muted) }
+.track li.end.released { background: var(--pass-soft); color: var(--pass) }
+.track li.end.refunded { background: var(--fail-soft); color: var(--fail) }
+.track li.end.disputed { background: var(--hold-soft); color: var(--hold) }
+.track li.end.declined { background: var(--none-soft); color: var(--none) }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr } }
+.panel { border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0 }
+.panel h4 { margin: 0; font: 600 12px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+.claim { font: 14px var(--mono); background: var(--bg); padding: 10px; border-radius: 6px; overflow-wrap: anywhere }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start }
+.mark { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--body) }
+.mark.ok { background: var(--pass-soft); color: var(--pass) } .mark.no { background: var(--fail-soft); color: var(--fail) }
+.checks .nm { font-weight: 600; font-size: 14px } .checks .dt { color: var(--muted); font-size: 13px; overflow-wrap: anywhere }
+
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: var(--muted) }
+.facts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums }
+
+details { border-top: 1px solid var(--line); padding-top: 12px }
+summary { cursor: pointer; font: 600 13px var(--body); color: var(--accent) }
+summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px }
+details[open] summary { margin-bottom: 12px }
+pre { margin: 0; background: var(--bg); padding: 12px; border-radius: 6px; overflow-x: auto; font: 12px/1.5 var(--mono); max-height: 340px }
+.routing td.no { color: var(--muted) }
+.routing .yes { color: var(--pass); font-weight: 600 }
+.inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px }
+
+.closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px }
+.note { background: var(--accent-soft); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; min-width: 0 }
+.note p, .note li { font-size: 14px } .note ul { margin: 0; padding-left: 18px; display: grid; gap: 4px }
+footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; overflow-wrap: anywhere }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important } }

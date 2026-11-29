@@ -1,0 +1,13 @@
+ACME Industrial Supply
+Invoice No: INV-20931
+Date: 2026-11-20
+Bill To: Northwind Labs
+
+Item                     Qty   Unit     Amount
+Steel bracket M8           40   2.15      86.00
+Hex bolt M8x30            200   0.18      36.00
+Anchor plate               12  14.50     174.00
+
+Subtotal                                 296.00
+Tax (8%)                                  23.68
+Total due                    USD         319.68

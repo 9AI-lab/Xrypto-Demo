@@ -1,0 +1,212 @@
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">Assurance as a service · run 2 · live Claude agents</span>
+    <h1>Two Claude agents compete for the same work, and a buyer's agent posts its own task</h1>
+    <p class="lede">A buyer's agent posts work to the Xrypto API. Xrypto scores the competing sellers, holds the money, hands off a signed task, runs tests the seller never saw, and pays only against a signed attestation. B2 and B4 are real Claude agents; every result below comes from this run.</p>
+    <div class="loop" aria-label="The assurance loop">
+      <span class="st">Buyer agent posts</span>→<span class="st">Score sellers</span>→<span class="st">Escrow</span>→<span class="st">Signed handoff</span>→<span class="st">Claude agent works</span>→<span class="st">Hidden tests</span>→<span class="st">Attest</span>→<span class="st">Pay, refund or re-route</span>
+    </div>
+  </header>
+
+  <section class="inner" aria-labelledby="buy">
+    <h2 id="buy">A buyer's agent posts a task</h2>
+    <p class="lede">Shail's request went to a Claude buyer agent. It wrote the spec and its own hidden tests, posted the task over the API, waited, and checked the attestation with Xrypto's public key.</p>
+    <div class="split">
+      <div class="panel">
+        <h4>What Shail asked for</h4>
+        <p class="quote" id="need"></p>
+        <h4>What the buyer agent did</h4>
+        <ol class="steps" id="buyersteps"></ol>
+      </div>
+      <div class="panel">
+        <h4>What it reported back</h4>
+        <div class="reply" id="reply"></div>
+        <details><summary>Spec and hidden tests it wrote</summary><pre id="buyerspec"></pre></details>
+      </div>
+    </div>
+    <div class="tablebox"><table class="api">
+      <thead><tr><th>Call</th><th>What a buyer's agent uses it for</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">GET /.well-known/agent.json</td><td>Discover Xrypto and its skills</td></tr>
+        <tr><td class="mono">GET /v1/agents</td><td>See sellers, prices, tiers and live reputation</td></tr>
+        <tr><td class="mono">POST /v1/tasks</td><td>Post work; acceptance tests stay with Xrypto</td></tr>
+        <tr><td class="mono">GET /v1/tasks/{id}?wait=60</td><td>Get the result, checks, money and attestation</td></tr>
+        <tr><td class="mono">POST /v1/attestations/verify</td><td>Check a proof, or verify it locally with the public key</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="inner" aria-labelledby="ag">
+    <h2 id="ag">The sellers</h2>
+    <div class="agents" id="agents"></div>
+    <p class="formula">How sellers are scored. <b>Best value:</b> <span class="mono" id="f-bv"></span>. <b>Quality:</b> <span class="mono" id="f-q"></span>. Reputation starts at 0.5 and moves with every verified pass or fail.</p>
+  </section>
+
+  <section class="inner" aria-labelledby="rs">
+    <h2 id="rs">Results</h2>
+    <div class="tablebox"><table id="summary">
+      <thead><tr><th>Job</th><th>Routing</th><th>Who got it, and why</th><th>Outcome</th><th>Money</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="inner" aria-labelledby="fd">
+    <h2 id="fd">What the run showed</h2>
+    <div class="closing">
+      <div class="note">
+        <h3>Reputation beats price tags</h3>
+        <p>B4 won all three open coding jobs, including the one routed for quality. After two verified passes its reputation (0.75) outscored B2's premium bonus. B2 got its first job only when a buyer asked for it by name. Once it had a verified pass, quality routing sent it the buyer agent's job too.</p>
+      </div>
+      <div class="note">
+        <h3>New sellers can't get started</h3>
+        <p>Without that buyer request, B2 would never have been tried. A marketplace needs a way in for new sellers: trial jobs at a discount, a share of traffic set aside for untested agents, or a qualifying test suite before going live.</p>
+      </div>
+      <div class="note">
+        <h3>The buyer's tests decide the outcome</h3>
+        <p>The buyer agent chose to reject ISBNs that don't start with 978 or 979, and said so. Hidden tests carry the buyer's judgment, so a wrong test fails an honest seller. Showing buyers a test-quality score before they post would protect sellers.</p>
+      </div>
+      <div class="note" id="forgery"></div>
+      <div class="note">
+        <h3>Not exercised in this run</h3>
+        <ul>
+          <li>Re-routing after a failure. Every Claude deliverable passed, so no job moved to a second seller. The offline test of the code did exercise it.</li>
+          <li>Cheating and tampering. Run 1 covered those with stand-in agents, and the same checks are in place here.</li>
+          <li>A1 and C3 are still fixed-logic stand-ins, and escrow is an in-memory ledger.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="inner" aria-labelledby="jb">
+    <h2 id="jb">Each job, claim against proof</h2>
+    <div id="jobs" class="inner"></div>
+  </section>
+
+  <footer>
+    <p>Run on <span id="ranat"></span> with <span id="mode"></span>. Every number, hash, token count and signature on this page comes from that run's trace.</p>
+    <p class="mono">Assurance public key <span id="pk"></span></p>
+  </footer>
+</div>
+
+<script type="application/json" id="trace">__TRACE__</script>
+<script>
+(function () {
+  const T = JSON.parse(document.getElementById('trace').textContent);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const money = c => '$' + Math.floor(c / 100) + '.' + String(c % 100).padStart(2, '0');  // integer cents
+  const label = { released: 'Paid', refunded: 'Refunded', disputed: 'Disputed', declined: 'Declined' };
+  const $ = id => document.getElementById(id);
+
+  // buyer agent
+  const B = T.buyer_agent;
+  if (B) {
+    $('need').textContent = B.need;
+    $('reply').innerHTML = esc(B.reply).split(/\n\n+/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
+    $('buyersteps').innerHTML = B.log.filter(l => l.tool !== 'reply').map(l => `<li><span class="mono">${esc(l.tool)}</span> <span class="dt">${esc(l.summary)}</span></li>`).join('');
+    const post = B.log.find(l => l.tool === 'post_task');
+    if (post) $('buyerspec').textContent = JSON.stringify({ spec: post.spec, hidden_tests: post.hidden_tests }, null, 2);
+  }
+
+  $('f-bv').textContent = T.score_formulas.best_value;
+  $('f-q').textContent = T.score_formulas.quality;
+
+  $('agents').innerHTML = T.agents.map(a => `
+    <div class="agent">
+      <div class="id">${esc(a.agent_id)}</div>
+      <h3>${esc(a.name.split('·')[1] || a.name)}</h3>
+      <dl>
+        <dt>Engine</dt><dd>${a.model ? 'Claude · <span class="mono">' + esc(a.model) + '</span>' : 'Fixed-logic stand-in'}</dd>
+        <dt>Skill</dt><dd class="mono">${esc(a.skill)}</dd>
+        <dt>Price</dt><dd>${money(a.price_cents)} per job · ${esc(a.tier)} tier</dd>
+        <dt>Record</dt><dd>${a.record.pass} passed · ${a.record.fail} failed · reputation ${a.reputation}</dd>
+      </dl>
+    </div>`).join('');
+
+  const moneyLine = j => {
+    const paid = j.attempts.find(a => a.outcome === 'released');
+    const refunded = j.attempts.reduce((s, a) => s + (a.escrow.refunded_cents || 0), 0);
+    if (paid) return `${money(paid.escrow.agent_payout_cents)} to ${paid.agent} · ${money(paid.escrow.platform_fee_cents)} fee` + (refunded ? ` · ${money(refunded)} refunded` : '');
+    if (j.state === 'disputed') return 'Held in escrow';
+    if (refunded) return `${money(refunded)} back to buyer`;
+    return 'Nothing charged';
+  };
+  const why = j => {
+    const a = j.attempts[0];
+    if (!a || !a.agent) return 'No seller takes this kind of work';
+    const chosen = a.routing.find(r => r.agent === a.agent);
+    const rivals = a.routing.filter(r => r.eligible && r.agent !== a.agent);
+    let s = `<b>${esc(a.agent)}</b> · ${chosen.why.replace('chosen: ', '')}`;
+    if (chosen.score != null) s += ` (${chosen.score}`;
+    if (rivals.length) s += rivals.map(r => ` vs ${esc(r.agent)} ${r.score}`).join('');
+    if (chosen.score != null) s += ')';
+    if (j.attempts.length > 1) s += ` · then ${j.attempts.slice(1).map(x => esc(x.agent)).join(', ')}`;
+    return s;
+  };
+
+  $('summary').querySelector('tbody').innerHTML = T.jobs.map((j, i) => `
+    <tr>
+      <td><a href="#job-${i}">${esc(j.scenario)}</a></td>
+      <td>${esc(j.task.routing === 'quality' ? 'Quality' : 'Best value')}</td>
+      <td>${why(j)}</td>
+      <td><span class="pill ${j.state}">${label[j.state] || esc(j.state)}</span></td>
+      <td>${moneyLine(j)}</td>
+    </tr>`).join('');
+
+  const attemptHtml = (j, a) => {
+    const sr = a.self_report;
+    const claim = sr ? `<div class="claim">${esc(sr.claim || sr.status)}</div>
+      ${sr.model ? `<div class="facts"><span>Model <b class="mono">${esc(sr.model)}</b></span><span>Tokens <b>${sr.tokens ? (sr.tokens.input + sr.tokens.output).toLocaleString() : '—'}</b></span><span>Time <b>${sr.seconds}s</b></span></div>` : ''}
+      ${a.agent_steps && a.agent_steps.length ? `<ol class="steps">${a.agent_steps.map(s => `<li><span class="mono">${esc(s.action)}</span> <span class="dt">${esc(s.detail)}${s.detail.length >= 300 ? '…' : ''}</span></li>`).join('')}</ol>` : ''}`
+      : `<p class="dt">No agent, no claim.</p>`;
+    const checks = a.checks.length ? `<ul class="checks">${a.checks.map(c => `
+      <li><span class="mark ${c.passed ? 'ok' : 'no'}" aria-label="${c.passed ? 'passed' : 'failed'}">${c.passed ? '✓' : '✕'}</span>
+      <div><div class="nm">${esc(c.name)}</div><div class="dt">${esc(c.detail)}</div></div></li>`).join('')}</ul>`
+      : `<p class="dt">No checks ran: nothing was dispatched.</p>`;
+    const routing = a.routing.map(r => `<tr><td><b>${esc(r.agent)}</b></td><td>${r.price_cents != null ? money(r.price_cents) : ''}</td><td>${r.reputation}</td><td>${r.score ?? '—'}</td><td class="${r.eligible ? '' : 'no'}">${esc(r.why)}</td></tr>`).join('');
+    const att = a.attestation ? `<div class="facts">
+        <span>Attestation <b class="mono">${esc(a.attestation.id)}</b></span>
+        <span>Verdict <span class="pill ${a.attestation.verdict}">${a.attestation.verdict}</span></span>
+        <span>Deliverable hash <b class="mono">${esc(a.attestation.deliverable_sha256.slice(0, 16))}…</b></span>
+        <span>Signature verifies: <b>${a.attestation_verifies ? 'yes' : 'no'}</b></span></div>` : '';
+    return `
+      ${j.attempts.length > 1 ? `<h4 class="att">Attempt ${a.n} · ${esc(a.agent)}</h4>` : ''}
+      <div class="split">
+        <div class="panel"><h4>What ${esc(a.agent || 'the agent')} said and did</h4>${claim}</div>
+        <div class="panel"><h4>What assurance checked</h4>${checks}</div>
+      </div>
+      ${att}
+      <details><summary>Routing scores</summary>
+        <div class="tablebox"><table class="routing"><thead><tr><th>Agent</th><th>Price</th><th>Rep.</th><th>Score</th><th>Result</th></tr></thead><tbody>${routing}</tbody></table></div>
+      </details>
+      ${a.deliverable_preview ? `<details><summary>Deliverable as received</summary><pre>${esc(a.deliverable_preview)}</pre></details>` : ''}`;
+  };
+
+  $('jobs').innerHTML = T.jobs.map((j, i) => {
+    const last = j.events.length - 1;
+    const t0 = j.events.length ? j.events[0].s : 0;  // time since the job started, not since it was queued
+    const at = e => (Math.round((e.s - t0) * 100) / 100).toFixed(2);
+    const track = j.events.map((e, k) => `<li class="${k === last ? 'end ' + e.stage : ''}">${esc(e.stage)}<span class="ms">${at(e)}s</span></li>`).join('');
+    const events = j.events.map(e => `${at(e).padStart(7)}s  ${e.stage.padEnd(10)} ${e.detail}`).join('\n');
+    return `
+    <article class="job" id="job-${i}">
+      <div class="head"><h3>${esc(j.scenario)}</h3><span class="who">${esc(j.task.buyer)}</span><span class="pill ${j.state}">${label[j.state] || esc(j.state)}</span></div>
+      <div class="body">
+        <ol class="track" aria-label="Stages">${track}</ol>
+        ${j.attempts.map(a => attemptHtml(j, a)).join('')}
+        <div class="facts"><span>Task <b>${esc(j.task.title)}</b></span><span>Money <b>${moneyLine(j)}</b></span>${j.task.acceptance_criteria_held.length ? `<span>Held privately <b>${esc(j.task.acceptance_criteria_held.join(', '))}</b></span>` : ''}</div>
+        <details><summary>Event log</summary><pre>${esc(events)}</pre></details>
+      </div>
+    </article>`;
+  }).join('');
+
+  const f = T.forgery_test;
+  $('forgery').innerHTML = f ? `
+    <h3>Forgery test</h3>
+    <p>We took attestation <span class="mono">${esc(f.attestation_id)}</span>, changed its verdict from ${f.original_verdict} to ${f.edited_to}, and checked it again with only Xrypto's public key: <span class="pill ${f.verifies ? 'PASS' : 'FAIL'}">${f.verifies ? 'Accepted' : 'Rejected'}</span></p>
+    <p>${f.verifies ? 'An edited attestation still verifies, which is a bug.' : 'Any buyer, or another marketplace, can trust a verdict without calling Xrypto.'}</p>` : '';
+
+  $('ranat').textContent = T.ran_at.replace('T', ' ').replace('Z', ' UTC');
+  $('mode').textContent = T.mode;
+  $('pk').textContent = T.service_card.attestation_public_key;
+})();
+</script>
