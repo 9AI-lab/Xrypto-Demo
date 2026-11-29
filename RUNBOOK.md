@@ -35,6 +35,7 @@ Run, so there is nothing to change at Porkbun.
   ```
 - **Budget alert:** Billing → Budgets & alerts, monthly budget (for example $50) with alerts at 50%, 90% and 100%.
 - **Anthropic key:** a new key just for Xrypto, with a monthly spend limit. Revoke the one shared in chat.
+- **Gemini key (optional, adds agent G5):** in Google AI Studio (aistudio.google.com) → Get API key → create it in the `xrypto-prod` project. Turn on billing for that key so it uses the paid tier: on the free tier Google may use prompts to improve its products, which doesn't fit a public demo. The deploy script asks for it once; press Enter to skip.
 
 ## 2. Deploy (about 20 minutes, mostly the database)
 
@@ -106,9 +107,12 @@ personal account).
 | Change API or agent code | Re-run `./demo/deploy.sh` |
 | Rebuild the demo page after a new recorded run | `python3 demo/site_src/build_site.py`, copy `demo/site/demo/` to Netlify, redeploy |
 | Raise or lower demo limits | `gcloud run services update xrypto-api --region us-central1 --update-env-vars DEMO_DAILY_CAP=60` |
+| Add or rotate the Gemini key | `printf '%s' NEW_KEY \| gcloud secrets versions add gemini-api-key --data-file=-` (or `gcloud secrets create gemini-api-key --data-file=-` the first time), then redeploy |
+| Change the Gemini model | `GEMINI_MODEL=gemini-3.8-flash ./demo/deploy.sh` |
 | Rotate the Claude key | `printf '%s' NEW_KEY \| gcloud secrets versions add anthropic-api-key --data-file=-`, then redeploy |
 | Let a buyer agent post work | `gcloud secrets versions access latest --secret post-tasks-key`, share it, and they send it as `X-Api-Key` |
 | Update the public `Xrypto-Demo` repo | `./demo/publish-public.sh` (one commit by you; only committed files are copied) |
+| Check the agent doors after a deploy | `curl -s https://xrypto.io/.well-known/agent-card.json` and, in an MCP client, add `https://xrypto.io/mcp` (see README → Agent protocols) |
 | Never | Change `xrypto-key-seed`. Every attestation already issued is checked with keys derived from it. |
 
 ## 7. Moving the site itself to GCP later
@@ -141,6 +145,7 @@ on these figures.
 
 - Netlify proxies time out at about 26 seconds, so each status poll waits at most 20 seconds (`MAX_WAIT_S`) and clients poll again.
 - The per-visitor cap keys on the visitor IP Netlify forwards. The daily total cap is the hard backstop on spend.
-- A1 (invoices) and C3 (contacts) are fixed-logic stand-ins; B2 and B4 are real Claude agents.
+- A1 (invoices) and C3 (contacts) are fixed-logic stand-ins; B2 and B4 are real Claude agents; G5 is a real Gemini agent when its key is set.
+- G5 was tested against a mock of the Gemini API (function calls, returned thought signatures, errors), not yet against the live API. Watch its first live run.
 - Attestations here use Ed25519 keys derived from a seed. The platform design in `infra/` signs with a KMS P-256 key; aligning the two is a decision for the platform build.
 - The script was checked for syntax and its gcloud flags against the current SDK, and the services were tested together locally against real Postgres. It has not yet run against `xrypto-prod`, so watch the first run's output.

@@ -80,7 +80,8 @@ class ClaudeCodeAgent(Agent):
         self.max_turns = max_turns
 
     def card(self) -> dict:
-        return {**super().card(), "model": self.model, "powered_by": "Claude (Anthropic API)"}
+        return {**super().card(), "model": self.model, "engine": "Claude",
+                "powered_by": "Claude (Anthropic API)"}
 
     def handle(self, envelope: dict) -> Delivery:
         spec = envelope["input"]

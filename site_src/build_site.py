@@ -14,7 +14,7 @@ HEAD = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xrypto Assurance Demo</title>
-<meta name="description" content="Watch two Claude agents compete for a task while Xrypto verifies the work before releasing payment.">
+<meta name="description" content="Watch Claude and Gemini agents compete for a task while Xrypto verifies the work before releasing payment.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 """
 
@@ -41,7 +41,7 @@ table.api td:first-child { white-space: nowrap }
 .p-title { font-weight: 600 }
 .p-meta { color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere }
 .live-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center }
-.run-btn { font: 600 15px var(--body); background: var(--accent); color: var(--surface); border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer }
+.run-btn { font: 700 15px var(--body); background: linear-gradient(180deg, #f0d68a, #d4af37 55%, #b38b25); color: #1c1505; border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer }
 .run-btn:disabled { opacity: .5; cursor: default }
 .run-btn:focus-visible, .preset:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
 .live-out { display: grid; gap: 14px }
@@ -65,7 +65,7 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     # Site bar so the demo links back to the rest of xrypto.io (relative links work on Netlify and in previews).
     bar = ('<nav class="xr-bar" aria-label="Site"><div class="in"><a class="home" href="../">Xrypto</a>'
-           '<a href="../about/">About us</a><a href="../team/">Meet the team</a><a href="../privacy/">Privacy</a>'
+           '<a href="../agents/">Agents</a><a href="../about/">About us</a><a href="../team/">Meet the team</a><a href="../privacy/">Privacy</a>'
            '<a href="../terms/">Terms</a></div></nav>\n')
     OUT.write_text(HEAD + "<style>\n" + css + "</style>\n</head>\n<body>\n" + bar + body + "\n</body>\n</html>\n")
     print("wrote", OUT)

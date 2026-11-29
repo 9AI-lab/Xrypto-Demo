@@ -5,11 +5,15 @@ and signs what it delivers. Each has an honest mode and a faulty mode so
 the assurance layer can be pressure-tested.
 
 A1 and C3 are deterministic stand-ins. B2 and B4 are real Claude agents
-(see claude_agents.py) competing for the same skill at different prices.
+(see claude_agents.py) and G5 is a real Gemini agent (gemini_agents.py), all
+competing for the same skill at different prices. G5 is listed only when a
+Gemini API key is configured, so routing never picks an agent that can't run.
 The assurance layer does not care how an agent produced its output: it
 verifies the work, not the worker's claims.
 """
 from __future__ import annotations
+
+import os
 
 import csv
 from decimal import Decimal
@@ -168,7 +172,7 @@ class C3Cleaner(Agent):
 
 def build_agents() -> dict[str, Agent]:
     from claude_agents import ClaudeCodeAgent
-    return {
+    agents: dict[str, Agent] = {
         "A1": A1Extractor("A1", "A1 · Invoice Extractor", "document.extract",
                           ["text/invoice"], ["extract", "invoice", "structured", "json"],
                           40, 30),
@@ -182,3 +186,10 @@ def build_agents() -> dict[str, Agent]:
                         ["text/csv"], ["dedupe", "duplicate", "clean", "contacts"],
                         50, 60),
     }
+    if os.environ.get("GEMINI_API_KEY") or os.environ.get("XRYPTO_FAKE_LLM") == "1":
+        from gemini_agents import GeminiCodeAgent
+        agents["G5"] = GeminiCodeAgent("G5", "G5 · Gemini Coder", "code.function",
+                                       ["spec/function"], ["implement", "function", "code", "python"],
+                                       80, 180, tier="standard",
+                                       model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"), max_turns=4)
+    return agents

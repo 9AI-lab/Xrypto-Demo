@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from datetime import date
 
 
@@ -18,6 +19,7 @@ class MemoryStore:
     def __init__(self):
         self.lock = threading.Lock()
         self.jobs: dict[str, dict] = {}
+        self.created: dict[str, float] = {}
         self.tasks: dict[str, dict] = {}
         self.records: dict[str, dict] = {}
         self.usage: dict[tuple, int] = {}
@@ -26,6 +28,7 @@ class MemoryStore:
         with self.lock:
             self.tasks[job_id] = task
             self.jobs[job_id] = public
+            self.created[job_id] = time.time()
 
     def claim_job(self, job_id: str) -> dict | None:
         """Mark a queued job as running exactly once; returns its private task."""
@@ -42,6 +45,11 @@ class MemoryStore:
 
     def get_job(self, job_id: str) -> dict | None:
         return self.jobs.get(job_id)
+
+    def jobs_since(self, since_epoch: float, limit: int = 5000) -> list[tuple[float, dict]]:
+        """(created_epoch, public job) for jobs created at or after since_epoch, newest first."""
+        rows = [(t, self.jobs[j]) for j, t in self.created.items() if t >= since_epoch]
+        return sorted(rows, key=lambda r: -r[0])[:limit]
 
     def record(self, agent_id: str) -> dict:
         return dict(self.records.get(agent_id, {"pass": 0, "fail": 0}))
@@ -110,6 +118,13 @@ class PostgresStore:
         with self.pool.connection() as c:
             row = c.execute("SELECT public FROM jobs WHERE id = %s", (job_id,)).fetchone()
         return row[0] if row else None
+
+    def jobs_since(self, since_epoch, limit=5000):
+        with self.pool.connection() as c:
+            rows = c.execute("SELECT extract(epoch FROM created_at), public FROM jobs "
+                             "WHERE created_at >= to_timestamp(%s) ORDER BY created_at DESC LIMIT %s",
+                             (since_epoch, limit)).fetchall()
+        return [(float(r[0]), r[1]) for r in rows]
 
     def record(self, agent_id):
         with self.pool.connection() as c:

@@ -40,7 +40,7 @@ def usd(cents: int) -> str:
     return f"${cents // 100}.{cents % 100:02d}"
 PRICE_WEIGHT = {"best_value": 0.05, "quality": 0.01}
 TIER_BONUS = {"best_value": 0.0, "quality": 0.20}
-BANNED_IMPORTS = {"os", "subprocess", "socket", "shutil", "requests", "urllib", "http", "ctypes", "pathlib"}
+from sandbox import BANNED_IMPORTS  # noqa: E402  (one list for the policy check and the sandbox guard)
 
 
 @dataclass
@@ -388,7 +388,9 @@ class AssuranceService:
 
 
 def verify_attestation(att: dict) -> bool:
-    """Anyone holding only the attestation and Xrypto's public key can check it."""
+    """Checks the signature against the key the attestation names. On its own this does NOT
+    prove Xrypto issued it: also compare issuer_public_key with Xrypto's published key
+    (server.check_xrypto_attestation does both)."""
     body = {k: v for k, v in att.items() if k not in ("signature", "issuer_public_key")}
     try:
         Ed25519PublicKey.from_public_bytes(bytes.fromhex(att["issuer_public_key"])).verify(

@@ -61,6 +61,14 @@ if ! exists gcloud secrets describe anthropic-api-key; then
 else
   put_secret anthropic-api-key ""
 fi
+# Optional: a Gemini key from Google AI Studio adds G5, a Gemini agent that competes with the Claude agents.
+if ! exists gcloud secrets describe gemini-api-key; then
+  read -rsp "Paste a Gemini API key from Google AI Studio, or press Enter to skip (input hidden): " GEMINI_KEY; echo
+  if [[ -n "$GEMINI_KEY" ]]; then put_secret gemini-api-key "$GEMINI_KEY"; fi
+  unset GEMINI_KEY
+else
+  put_secret gemini-api-key ""
+fi
 # The key seed must never change: attestations already issued are verified with keys derived from it.
 put_secret xrypto-key-seed "$(openssl rand -hex 32)"
 # Invited buyer agents send this as X-Api-Key to post their own tasks. The public demo doesn't need it.
@@ -102,6 +110,14 @@ SANDBOX_URL="$(gcloud run services describe xrypto-sandbox --region "$REGION" --
 gcloud run services add-iam-policy-binding xrypto-sandbox --region "$REGION" \
   --member "serviceAccount:${API_SA}" --role roles/run.invoker >/dev/null
 
+API_SECRETS="ANTHROPIC_API_KEY=anthropic-api-key:latest,XRYPTO_KEY_SEED=xrypto-key-seed:latest,DATABASE_URL=database-url:latest,POST_TASKS_KEY=post-tasks-key:latest"
+if exists gcloud secrets describe gemini-api-key; then
+  API_SECRETS+=",GEMINI_API_KEY=gemini-api-key:latest"
+else
+  echo "No gemini-api-key secret: G5 (Gemini) stays off. Re-run after adding one to turn it on."
+fi
+GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.8-flash}"
+
 step "API service (public without an allUsers grant, which the 9AILab org blocks)"
 # --no-invoker-iam-check makes the service reachable without granting allUsers the
 # invoker role. The 9AILab org's domain-restricted-sharing policy rejects allUsers,
@@ -109,8 +125,8 @@ step "API service (public without an allUsers grant, which the 9AILab org blocks
 gcloud run deploy xrypto-api --source api --region "$REGION" \
   --service-account "$API_SA" --no-invoker-iam-check \
   --add-cloudsql-instances "$SQL_CONN" \
-  --set-secrets "ANTHROPIC_API_KEY=anthropic-api-key:latest,XRYPTO_KEY_SEED=xrypto-key-seed:latest,DATABASE_URL=database-url:latest,POST_TASKS_KEY=post-tasks-key:latest" \
-  --set-env-vars "QUEUE_MODE=pubsub,PUBSUB_TOPIC=projects/${PROJECT_ID}/topics/${TOPIC},SANDBOX_URL=${SANDBOX_URL},PUSH_SA_EMAIL=${PUSH_SA},DEMO_PER_CLIENT=3,DEMO_DAILY_CAP=40,MAX_WAIT_S=20" \
+  --set-secrets "$API_SECRETS" \
+  --set-env-vars "QUEUE_MODE=pubsub,PUBSUB_TOPIC=projects/${PROJECT_ID}/topics/${TOPIC},SANDBOX_URL=${SANDBOX_URL},PUSH_SA_EMAIL=${PUSH_SA},DEMO_PER_CLIENT=3,DEMO_DAILY_CAP=40,MAX_WAIT_S=20,PUBLIC_BASE_URL=https://xrypto.io,GEMINI_MODEL=${GEMINI_MODEL}" \
   --memory 1Gi --cpu 1 --timeout 600 --max-instances 3 --quiet
 API_URL="$(gcloud run services describe xrypto-api --region "$REGION" --format='value(status.url)')"
 PUSH_URL="${API_URL}/internal/run-job"
@@ -139,8 +155,11 @@ fi
 step "Netlify forwarding rules and your local details file"
 cat > site/_redirects <<EOF
 # Forward the Xrypto API to Cloud Run (status 200! = proxy, so the browser stays on xrypto.io).
-/v1/*                    ${API_URL}/v1/:splat                   200!
-/.well-known/agent.json  ${API_URL}/.well-known/agent.json      200!
+/v1/*                         ${API_URL}/v1/:splat                         200!
+/.well-known/agent.json       ${API_URL}/.well-known/agent.json            200!
+/.well-known/agent-card.json  ${API_URL}/.well-known/agent-card.json       200!
+/a2a                          ${API_URL}/a2a                               200!
+/mcp                          ${API_URL}/mcp                               200!
 EOF
 cat > deploy-outputs.env <<EOF
 # Xrypto demo deployment — identifiers only, no secrets. Safe to keep locally (gitignored).
